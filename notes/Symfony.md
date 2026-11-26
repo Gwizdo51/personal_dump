@@ -1,5 +1,26 @@
 # Symfony notes
 
+## Create project with Frankenphp on docker
+
+- Add symfony installer to the dev image :
+    ```Dockerfile
+    COPY --link \
+        --from=ghcr.io/symfony-cli/symfony-cli:latest \
+        /usr/local/bin/symfony /usr/local/bin/symfony
+    ```
+<!-- - Mount a temporary subdir to the `/app` of the docker container:
+    ```yaml
+    volumes:
+    - "./tmp:/app"
+    ``` -->
+- `docker compose run --rm --entrypoint bash php`
+- `symfony new app --version="7.4.x" --webapp --no-git`
+- Bypass git error : `git config --global --add safe.directory /app` (bad idea)
+- `cd /app`
+- `composer config --json extra.symfony.docker 'true'`
+- `composer require runtime/frankenphp-symfony`
+- Exit docker, chown all files created, and copy all files and folders to the project root
+
 ## Controllers and routes
 
 Console commands : `php bin/console` -> lists all available commands to interact with Symfony
@@ -144,17 +165,23 @@ Basic conditions :
 
 ## Doctrine ORM
 
+Create a new project (without git) : `symfony local:new [--webapp|--api] --no-git --version="<version>" <project_name>`
+
 Create entities : `php bin/console make:entity`
 
-Make migrations : `php bin/console make:migrations`
+Make migrations : `php bin/console make:migration`
 
 Migrate : `php bin/console doctrine:migrations:migrate`
 
-Update schema : `php bin/console doctrine:schema:update`
+Undo specific migration : `php bin/console doctrine:migrations:execute DoctrineMigrations\\Version20251213184436 --down`
+
+Update schema : `php bin/console doctrine:schema:update --force`
+
+Drop all the tables : `php bin/console doctrine:schema:drop --force`
 
 See SQL before updating schema : `php bin/console doctrine:schema:update --dump-sql`
 
-Check if the schema is UTD : `php bin/console doctrine:schema:validate`
+Check if the schema is UTD and if the mapping files are correct : `php bin/console doctrine:schema:validate`
 
 ## Forms
 
@@ -176,3 +203,16 @@ Create a custom validator : `php bin/console make:validator`
 Flash a message to the session from the controller : `$this->addFlash('key', 'message');`
 
 Dump the messages flashed in a vue (debug) : `{{ dump(app.flashes) }}`
+
+## [Security](https://symfony.com/doc/current/security.html)
+
+### API - JWT
+
+- JWT : https://github.com/lexik/LexikJWTAuthenticationBundle
+- Refresh tokens : https://github.com/markitosgv/JWTRefreshTokenBundle
+
+### Roles
+
+Special roles :
+- `PUBLIC_ACCESS`: allow access to unauthenticated users
+- `IS_AUTHENTICATED`: allow access only if authenticated (can use `ROLE_USER` as well)
